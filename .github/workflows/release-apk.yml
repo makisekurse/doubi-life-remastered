@@ -1,0 +1,70 @@
+name: Build and Upload Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and upload (e.g. v28)'
+        required: true
+        default: 'v28'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify data and scripts
+        run: node scripts/verify.mjs --strict-cliche
+
+      - name: Restore fixed signing keypair if configured
+        env:
+          SIGNING_KEY_PEM: ${{ secrets.SIGNING_KEY_PEM }}
+          SIGNING_CERT_PEM: ${{ secrets.SIGNING_CERT_PEM }}
+        run: |
+          if [ -n "$SIGNING_KEY_PEM" ] && [ -n "$SIGNING_CERT_PEM" ]; then
+            mkdir -p keystore
+            printf '%s\n' "$SIGNING_KEY_PEM" > keystore/release.key
+            printf '%s\n' "$SIGNING_CERT_PEM" > keystore/release.crt
+          fi
+
+      - name: Build and verify pure 64-bit APK
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OUT="dist/doubi-life-64bit-${TAG}.apk"
+          python3 scripts/build_apk.py --out "$OUT"
+          python3 scripts/verify_apk.py "$OUT"
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OUT="dist/doubi-life-64bit-${TAG}.apk"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" "${OUT}#逗比人生_64位重制增强版_${TAG}.apk" --clobber
