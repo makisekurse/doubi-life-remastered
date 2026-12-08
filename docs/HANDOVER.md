@@ -2,8 +2,8 @@
 
 **目标读者**：后续迭代开发的工程开发者或 AI Agent  
 **目标运行环境**：现代纯 64 位 Android 设备（`minSdkVersion = 28`，已验证兼容 Android 16 纯 64 位架构）  
-**当前最新版本号**：`versionCode = 27`（v28 自然白话润色进行中：已完成 **230 / 410** 并入库，详见 [`docs/V28_PROSE_HANDOVER.md`](V28_PROSE_HANDOVER.md)）  
-**当前交付状态**：已完成纯 64 位化移植、1:1 原版黑绿 UI 还原、全量硬伤 Bug 修复、Web Audio API 采样级无缝 BGM 循环、原版成就错弹与撞号修复（并接通 4 项原版遗漏成就）、410 条扩充事件与 92 项新增成就（总 1,591 事件 / 138 成就 / 1,223 背包规则）。**当前进行中任务**：针对 v27 过度压缩导致的“缩句/电报体/语义失真”问题，正分批对照 `6e2d93c` 做 v28 自然白话润色——已完成 `#2001..#2180`（180 条）与 `#2361..#2410`（50 条）并合并入库，仅剩 `#2181..#2360`（180 条）待新对话接手收尾后打 v28 APK。
+**当前最新版本号**：`versionCode = 28`  
+**当前交付状态**：已完成纯 64 位化移植、1:1 原版黑绿 UI 还原、全量硬伤 Bug 修复、Web Audio API 采样级无缝 BGM 循环、原版成就错弹与撞号修复（并接通 4 项原版遗漏成就）、410 条扩充事件与 92 项新增成就（总 1,591 事件 / 138 成就 / 1,223 背包规则），并已完成全部 **410 / 410 条扩充事件的 v28 自然白话润色**（题干均 67.9 字 / 按钮均 11.5 字 / 结果均 57.5 字，彻底消除 v27 缩句电报体与语义失真），通过 `--strict-cliche` 全量校验与 500 局模拟回归，已发布 v28 纯 64 位 APK。
 
 ---
 
@@ -14,17 +14,16 @@
 | 路径 | 说明 |
 | :--- | :--- |
 | `index.html` | APK 内置单文件完整源码与引擎（含 UI、逻辑、内联数据与 67 个 Base64 贴图/音频） |
-| `data/evtLib_expanded.json` | 全量事件库（1,591 条：原版 1,181 + 扩充 410；其中 `#2001..#2180`、`#2361..#2410` 已完成 v28 自然白话润色） |
+| `data/evtLib_expanded.json` | 全量事件库（1,591 条：原版 1,181 + 扩充 410，全部完成 v28 自然白话润色） |
 | `data/goalLib_expanded.json` | 全量成就库（138 条：原版 46 + 新增 92） |
 | `data/evtPath_expanded.json` | 全量背包 Mod 属性变更字典（1,223 条：原版 131 + 新增 1,092） |
 | `data/heXie.json` | 原版和谐词库（`dirtyEvt` / `dirtyWord`） |
-| `android/` | 极简纯 64 位 APK 容器模板（`AndroidManifest.xml` v27、`classes.dex`、`resources.arsc`、`res/`） |
+| `android/` | 极简纯 64 位 APK 容器模板（`AndroidManifest.xml` v28、`classes.dex`、`resources.arsc`、`res/`） |
 | `scripts/sync_data.mjs` | `data/*.json` → `index.html` 单向同步工具 |
 | `scripts/verify.mjs` | JS 语法、CSS 色值、数据一致性、全成就映射、自然白话篇幅、第三人称、标签闭环与 AI 套话严检 |
 | `scripts/sim_test.mjs` | 单元测试（含成就映射与单身/婚育前置隔离）+ 500 轮随机人生与 4 大封闭副本防卡死回归模拟 |
 | `scripts/build_apk.py` | 4 字节对齐 + V1/V2 签名纯 64 位 APK 打包脚本 |
 | `scripts/verify_apk.py` | OpenSSL 独立验证 V1 PKCS#7 与 V2 Merkle/RSA 签名及对齐布局 |
-| `docs/V28_PROSE_HANDOVER.md` | **当前阶段交接手册**：详列 v28 润色已完成/剩余清单、已知失真点与一键接手命令 |
 
 ---
 
@@ -56,7 +55,7 @@
    - 入口沿用 `org.cocos2dx.javascript.AppActivity`，全屏 `#FF000000` WebView，启用 JS、DOMStorage 与 `setMediaPlaybackRequiresUserGesture(false)`，加载 `file:///android_asset/index.html`。
    - `onBackPressed()` 桥接至 `window.onAndroidBack()`（局内按返回打开 `modal-game-menu`，兼顾暂存返回、设置与中断本局）。
 2. **`AndroidManifest.xml` 原位二进制修补（`4,184` 字节）**：
-   - 严禁手写重建二进制 XML 树；仅在 `aapt` 编译基底上原位修补：`versionCode` 偏移 `2472`（当前 `27`），`minSdkVersion` 偏移 `2568`（当前 `28`）。
+   - 严禁手写重建二进制 XML 树；仅在 `aapt` 编译基底上原位修补：`versionCode` 偏移 `2472`（当前 `28`），`minSdkVersion` 偏移 `2568`（当前 `28`）。
 3. **ZIP 4 字节对齐与 V1+V2 签名**：
    - `classes.dex`、`resources.arsc`、`res/*` 必须 `ZIP_STORED` 且数据起始偏移 4 字节对齐。
    - 同时具备 V1 签名（含 `X-Android-APK-Signed: 2`）与 V2 签名（仅含区块 ID `0x7109871a`，**严禁**添加 `0x42726577` Verity Padding 区块）。
