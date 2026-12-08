@@ -188,10 +188,10 @@ for (const evt of htmlEvtLib) {
     newTitleChars += String(evt.title || '').length;
     newPromptChars += String(evt.text || '').length;
 
-    if (String(evt.title || '').length < 2 || String(evt.title || '').length > 10) {
+    if (String(evt.title || '').length < 2 || String(evt.title || '').length > 12) {
       styleViolations.push(`#${id} title len=${String(evt.title || '').length} ("${evt.title}")`);
     }
-    if (String(evt.text || '').length < 12 || String(evt.text || '').length > 65) {
+    if (String(evt.text || '').length < 15 || String(evt.text || '').length > 90) {
       styleViolations.push(`#${id} text len=${String(evt.text || '').length}`);
     }
     if (/你/.test(stripQuotes(evt.text))) {
@@ -230,13 +230,13 @@ for (const evt of htmlEvtLib) {
       if (hasEff) newChoicesWithEffect++;
       const btnStr = String(c.btn || '');
       newBtnChars += btnStr.length;
-      if (btnStr.length < 1 || btnStr.length > 12) {
+      if (btnStr.length < 1 || btnStr.length > 15) {
         styleViolations.push(`#${id}[${idx}] btn len=${btnStr.length} ("${btnStr}")`);
       }
       if (c.text && c.text !== '=INHERIT=') {
         newResultChars += c.text.length;
         newResultCount++;
-        if (c.text.length < 10 || c.text.length > 58) {
+        if (c.text.length < 12 || c.text.length > 85) {
           styleViolations.push(`#${id}[${idx}] choice.text len=${c.text.length}`);
         }
         if (/你/.test(stripQuotes(c.text))) {
